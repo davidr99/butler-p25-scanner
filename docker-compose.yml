@@ -1,0 +1,44 @@
+services:
+  trunk-recorder:
+    image: robotastic/trunk-recorder:latest
+    container_name: butler-p25-trunk-recorder
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config/config.json:/app/config.json:ro
+      - ./config/talkgroups.csv:/app/talkgroups.csv:ro
+      - ./data/recordings:/app/recordings
+    environment:
+      - TZ=America/New_York
+    command: ["trunk-recorder", "--config=/app/config.json"]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    build: ./web
+    container_name: butler-p25-web
+    restart: unless-stopped
+    ports:
+      - "8095:8095"
+    volumes:
+      - ./data/recordings:/data/recordings
+      - ./config/config.json:/config/config.json:ro
+      - ./config/talkgroups.csv:/config/talkgroups.csv:ro
+    environment:
+      - TZ=America/New_York
+      - RECORDINGS_DIR=/data/recordings
+      - CONFIG_PATH=/config/config.json
+      - TALKGROUPS_PATH=/config/talkgroups.csv
+      - SOAPY_HOST=192.168.1.147
+      - SOAPY_PORT=55132
+      - RETENTION_DAYS=7
+    depends_on:
+      - trunk-recorder
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

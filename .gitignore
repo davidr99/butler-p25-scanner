@@ -1,0 +1,15 @@
+# Recorded audio, call metadata, and decoder logs
+data/
+*.wav
+*.m4a
+*.mp3
+*.ogg
+*.log
+
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.DS_Store
+.env

@@ -1,0 +1,45 @@
+{
+  "ver": 2,
+  "captureDir": "/app/recordings",
+  "logFile": true,
+  "logDir": "/app/recordings/logs",
+  "consoleLog": true,
+  "callTimeout": 3,
+  "logLevel": "info",
+  "frequencyFormat": "mhz",
+  "defaultMode": "digital",
+  "audioStreaming": false,
+  "sources": [
+    {
+      "center": 859000000,
+      "rate": 2160000,
+      "ppm": 0,
+      "agc": true,
+      "antenna": "Tuner 2 50 ohm",
+      "digitalRecorders": 6,
+      "analogRecorders": 0,
+      "driver": "osmosdr",
+      "device": "soapy=0,remote=tcp://192.168.1.147:55132,remote:driver=sdrplay,remote:prot=tcp,remote:format=CS16,serial=1905037632,mode=ST"
+    }
+  ],
+  "systems": [
+    {
+      "shortName": "butler_icorrs",
+      "control_channels": [
+        859962500,
+        858962500,
+        858562500
+      ],
+      "type": "p25",
+      "modulation": "qpsk",
+      "talkgroupsFile": "/app/talkgroups.csv",
+      "audioArchive": true,
+      "recordUnknown": true,
+      "hideEncrypted": false,
+      "minDuration": 0.5,
+      "maxDuration": 300,
+      "compressWav": true,
+      "talkgroupDisplayFormat": "tag_id"
+    }
+  ]
+}

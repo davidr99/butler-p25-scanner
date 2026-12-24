@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Butler County PA · P25 Scanner</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #121821;
+      --panel-2: #18202c;
+      --border: #253042;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #38bdf8;
+      --fire: #f97316;
+      --ems: #10b981;
+      --law: #60a5fa;
+      --other: #94a3b8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .title h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+    .title p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(34,197,94,.6); }
+    .dot.bad { background: var(--danger); box-shadow: 0 0 8px rgba(239,68,68,.6); }
+
+    .notice {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+    }
+
+    .grid-top {
+      display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 16px;
+    }
+    @media (max-width: 860px) { .grid-top { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .card-label {
+      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    .now-title { font-size: 1.2rem; font-weight: 700; margin: 0; }
+    .now-sub { color: var(--muted); font-size: 0.84rem; margin: 2px 0 12px; }
+    .player-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    audio { flex: 1; min-width: 220px; height: 36px; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 12px; font-size: 0.82rem; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: rgba(56,189,248,.16); border-color: var(--accent); color: #bae6fd; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px;
+    }
+    .stat .val { font-size: 1.15rem; font-weight: 700; }
+    .stat .lbl { font-size: 0.73rem; color: var(--muted); }
+    .freqs { margin-top: 10px; font-size: 0.78rem; color: var(--muted); }
+    .freqs code { color: var(--accent); font-size: 0.76rem; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between; margin-bottom: 12px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .search-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="search"] {
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 7px 11px; font-size: 0.85rem; width: 220px;
+    }
+    label.toggle {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.82rem; color: var(--muted); cursor: pointer;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th {
+      color: var(--muted); font-size: 0.74rem; text-transform: uppercase;
+      letter-spacing: 0.06em; font-weight: 600;
+    }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    tbody tr.playing { background: rgba(56,189,248,0.1); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600;
+    }
+    .badge.Fire { background: rgba(249,115,22,.18); color: #fdba74; }
+    .badge.EMS { background: rgba(16,185,129,.18); color: #6ee7b7; }
+    .badge.Law { background: rgba(96,165,250,.18); color: #93c5fd; }
+    .badge.Other { background: rgba(148,163,184,.18); color: #cbd5e1; }
+    .enc-badge {
+      display: inline-block; margin-left: 6px; padding: 2px 6px; border-radius: 6px;
+      font-size: 0.7rem; background: rgba(239,68,68,.18); color: #fca5a5;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 36px 16px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .hidden { display: none; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Butler County, PA · P25 Scanner</h1>
+        <p>ICORRS P25 Phase II · Butler Co Simulcast (Site 009) · WACN BEE00 / SysID 152 / NAC 150</p>
+      </div>
+      <div class="pills">
+        <span class="pill"><span id="sdrDot" class="dot"></span><span id="sdrText">SDR: Checking…</span></span>
+        <span class="pill"><span id="wsDot" class="dot"></span><span id="wsText">Feed: Connecting…</span></span>
+      </div>
+    </header>
+
+    <div class="notice">
+      <strong>Police Encryption Note:</strong> Most Butler County local police talkgroups on ICORRS are encrypted and cannot be decoded into audio (they appear below as metadata only with an <strong>Encrypted</strong> badge). County <strong>Fire &amp; EMS</strong> talkgroups (e.g., 1801–1804, 1851) are unencrypted and play live here.
+    </div>
+
+    <div class="grid-top">
+      <section class="card">
+        <div class="card-label">Now Playing</div>
+        <h2 id="nowTitle" class="now-title">Waiting for transmission…</h2>
+        <div id="nowSub" class="now-sub">Select any clear call below or enable Auto-Play</div>
+        <div class="player-controls">
+          <audio id="audio" controls preload="metadata"></audio>
+          <button id="autoPlayBtn" class="active">Auto-Play: ON</button>
+          <button id="skipBtn">Skip</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-label">System &amp; SDR Status</div>
+        <div class="stats-grid">
+          <div class="stat"><div id="statTotal" class="val">0</div><div class="lbl">Total Calls</div></div>
+          <div class="stat"><div id="statClear" class="val">0</div><div class="lbl">Clear Audio</div></div>
+          <div class="stat"><div id="statEnc" class="val">0</div><div class="lbl">Encrypted Seen</div></div>
+          <div class="stat"><div id="statRate" class="val">—</div><div class="lbl">Sample Rate</div></div>
+        </div>
+        <div id="freqInfo" class="freqs">Control Channels: <code>858.0125, 858.5625, 858.9625 MHz</code></div>
+      </section>
+    </div>
+
+    <div class="tabs">
+      <button id="tabCalls" class="active">Live Call Feed</button>
+      <button id="tabTgs">Talkgroup Directory</button>
+      <button id="tabLogs">Decoder Log</button>
+    </div>
+
+    <section id="callsSection" class="card">
+      <div class="toolbar">
+        <div class="chips">
+          <button class="cat-btn active" data-cat="all">All</button>
+          <button class="cat-btn" data-cat="Fire">Fire</button>
+          <button class="cat-btn" data-cat="EMS">EMS</button>
+          <button class="cat-btn" data-cat="Law">Law / Enc</button>
+          <button class="cat-btn" data-cat="Other">Other</button>
+        </div>
+        <div class="search-row">
+          <input id="searchBox" type="search" placeholder="Search TG, label, freq…" />
+          <label class="toggle"><input id="hideEnc" type="checkbox" /> Hide encrypted</label>
+          <button id="refreshBtn">Refresh</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>TG</th>
+              <th>Talkgroup</th>
+              <th>Category</th>
+              <th>Freq (MHz)</th>
+              <th>Len</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="callsBody">
+            <tr><td colspan="7" class="empty">Listening for P25 transmissions on ICORRS Butler Co Simulcast…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tgsSection" class="card hidden">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Decimal</th>
+              <th>Hex</th>
+              <th>Alpha Tag</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Priority</th>
+            </tr>
+          </thead>
+          <tbody id="tgsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="logsSection" class="card hidden">
+      <div class="card-label" id="decoderMeta">Decoder status: waiting for log…</div>
+      <pre id="decoderLog" style="margin:0;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;max-height:380px;font-size:0.78rem;color:#cbd5e1;white-space:pre-wrap;"></pre>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      calls: [],
+      category: "all",
+      query: "",
+      hideEncrypted: false,
+      autoPlay: true,
+      queue: [],
+      currentId: null,
+    };
+
+    const audio = document.getElementById("audio");
+    const nowTitle = document.getElementById("nowTitle");
+    const nowSub = document.getElementById("nowSub");
+    const callsBody = document.getElementById("callsBody");
+    const autoPlayBtn = document.getElementById("autoPlayBtn");
+
+    function fmtTime(ts) {
+      return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function playCall(call) {
+      if (!call || !call.audio_url) return;
+      state.currentId = call.id;
+      nowTitle.textContent = `${call.alpha_tag} (TG ${call.talkgroup})`;
+      nowSub.textContent = `${call.description} · ${fmtTime(call.start_time)} · ${call.freq_mhz} MHz · ${call.duration}s`;
+      audio.src = call.audio_url;
+      audio.play().catch(() => {});
+      renderCalls();
+    }
+
+    function playNext() {
+      if (state.queue.length > 0) {
+        playCall(state.queue.shift());
+      }
+    }
+
+    audio.addEventListener("ended", () => {
+      if (state.autoPlay) playNext();
+    });
+
+    document.getElementById("skipBtn").addEventListener("click", () => {
+      if (state.queue.length > 0) playNext();
+      else { audio.pause(); audio.currentTime = 0; }
+    });
+
+    autoPlayBtn.addEventListener("click", () => {
+      state.autoPlay = !state.autoPlay;
+      autoPlayBtn.textContent = `Auto-Play: ${state.autoPlay ? "ON" : "OFF"}`;
+      autoPlayBtn.classList.toggle("active", state.autoPlay);
+    });
+
+    function renderCalls() {
+      if (!state.calls.length) {
+        callsBody.innerHTML = '<tr><td colspan="7" class="empty">No matching calls yet. Waiting for P25 traffic on ICORRS Butler Co Simulcast…</td></tr>';
+        return;
+      }
+      callsBody.innerHTML = state.calls.map(c => {
+        const encLabel = c.encryption_type
+          ? `${esc(c.encryption_type)} (${esc(c.encryption_algid)}${c.encryption_keyid ? " · key " + esc(c.encryption_keyid) : ""})`
+          : "Encrypted";
+        const enc = c.encrypted ? `<span class="enc-badge" title="Encrypted P25 voice">${encLabel}</span>` : "";
+        const playBtn = c.audio_url
+          ? `<button onclick='window._playById(${JSON.stringify(c.id)})'>${state.currentId === c.id ? "Playing" : "Play"}</button>`
+          : '<span style="color:var(--muted);font-size:.78rem">No audio</span>';
+        return `
+          <tr class="${state.currentId === c.id ? "playing" : ""}">
+            <td>${fmtTime(c.start_time)}</td>
+            <td><code>${c.talkgroup}</code></td>
+            <td><strong>${esc(c.alpha_tag)}</strong>${enc}<div style="color:var(--muted);font-size:.76rem">${esc(c.description)}</div></td>
+            <td><span class="badge ${esc(c.category)}">${esc(c.category)}</span></td>
+            <td><code>${c.freq_mhz || "—"}</code></td>
+            <td>${c.duration}s</td>
+            <td>${playBtn}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    window._playById = (id) => {
+      const c = state.calls.find(x => x.id === id);
+      if (c) playCall(c);
+    };
+
+    async function fetchCalls() {
+      const params = new URLSearchParams({
+        category: state.category,
+        q: state.query,
+        hide_encrypted: state.hideEncrypted ? "true" : "false",
+      });
+      const res = await fetch(`/api/calls?${params}`);
+      const data = await res.json();
+      state.calls = data.calls || [];
+      renderCalls();
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const s = await res.json();
+        const sdrDot = document.getElementById("sdrDot");
+        const sdrText = document.getElementById("sdrText");
+        if (s.soapy && s.soapy.reachable) {
+          sdrDot.className = "dot ok";
+          sdrText.textContent = `RSPduo @ ${s.soapy.host}:${s.soapy.port} (${s.soapy.latency_ms}ms)`;
+        } else {
+          sdrDot.className = "dot bad";
+          sdrText.textContent = `RSPduo Unreachable`;
+        }
+        document.getElementById("statTotal").textContent = s.stats.total_calls;
+        document.getElementById("statClear").textContent = s.stats.clear_calls;
+        document.getElementById("statEnc").textContent = s.stats.encrypted_calls;
+        document.getElementById("statRate").textContent = s.config.sample_rate_msps ? `${s.config.sample_rate_msps} MSPS` : "—";
+        if (s.config.control_channels_mhz && s.config.control_channels_mhz.length) {
+          const dec = s.decoder || {};
+          const lockTxt = dec.locked
+            ? ` · <span style="color:var(--ok)">Locked (${esc(dec.system_info || "")} ${esc(dec.site_info || "")})</span>`
+            : ` · <span style="color:var(--warn)">Scanning${dec.control_channel ? " (" + esc(dec.control_channel) + ")" : ""}</span>`;
+          document.getElementById("freqInfo").innerHTML =
+            `Control Channels: <code>${s.config.control_channels_mhz.join(", ")} MHz</code> · Center: <code>${s.config.center_mhz} MHz</code>${lockTxt}`;
+        }
+        if (s.decoder) {
+          const d = s.decoder;
+          document.getElementById("decoderMeta").textContent =
+            `Log: ${d.log_file || "none"} · Active CC: ${d.control_channel || "—"} · Decode Rate: ${d.decode_rate || "—"} · ${d.system_info || "Not locked yet"}`;
+          document.getElementById("decoderLog").textContent =
+            (d.recent_lines || []).join("\n") || "No log lines yet.";
+        }
+      } catch (e) {}
+    }
+
+    async function fetchTalkgroups() {
+      const res = await fetch("/api/talkgroups");
+      const data = await res.json();
+      document.getElementById("tgsBody").innerHTML = (data.talkgroups || []).map(t => `
+        <tr>
+          <td><code>${t.id}</code></td>
+          <td><code>${esc(t.hex)}</code></td>
+          <td><strong>${esc(t.alpha_tag)}</strong></td>
+          <td>${esc(t.description)}</td>
+          <td><span class="badge ${esc(t.category)}">${esc(t.category)}</span></td>
+          <td>${t.priority}</td>
+        </tr>`).join("");
+    }
+
+    function connectWS() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      const wsDot = document.getElementById("wsDot");
+      const wsText = document.getElementById("wsText");
+      ws.onopen = () => {
+        wsDot.className = "dot ok";
+        wsText.textContent = "Feed: Live";
+      };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "call" && msg.data) {
+            const c = msg.data;
+            const idx = state.calls.findIndex(x => x.id === c.id);
+            if (idx >= 0) state.calls[idx] = c;
+            else state.calls.unshift(c);
+            fetchCalls();
+            fetchStatus();
+            if (state.autoPlay && c.audio_url && !c.encrypted) {
+              if (audio.paused || !audio.src) playCall(c);
+              else state.queue.push(c);
+            }
+          }
+        } catch (e) {}
+      };
+      ws.onclose = () => {
+        wsDot.className = "dot bad";
+        wsText.textContent = "Feed: Reconnecting…";
+        setTimeout(connectWS, 3000);
+      };
+    }
+
+    document.querySelectorAll(".cat-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.category = btn.dataset.cat;
+        fetchCalls();
+      });
+    });
+
+    let searchTimer;
+    document.getElementById("searchBox").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { state.query = e.target.value; fetchCalls(); }, 200);
+    });
+    document.getElementById("hideEnc").addEventListener("change", (e) => {
+      state.hideEncrypted = e.target.checked;
+      fetchCalls();
+    });
+    document.getElementById("refreshBtn").addEventListener("click", () => { fetchCalls(); fetchStatus(); });
+
+    const tabCalls = document.getElementById("tabCalls");
+    const tabTgs = document.getElementById("tabTgs");
+    const tabLogs = document.getElementById("tabLogs");
+    function setTab(which) {
+      [tabCalls, tabTgs, tabLogs].forEach(b => b.classList.remove("active"));
+      document.getElementById("callsSection").classList.add("hidden");
+      document.getElementById("tgsSection").classList.add("hidden");
+      document.getElementById("logsSection").classList.add("hidden");
+      if (which === "calls") { tabCalls.classList.add("active"); document.getElementById("callsSection").classList.remove("hidden"); }
+      if (which === "tgs") { tabTgs.classList.add("active"); document.getElementById("tgsSection").classList.remove("hidden"); }
+      if (which === "logs") { tabLogs.classList.add("active"); document.getElementById("logsSection").classList.remove("hidden"); }
+    }
+    tabCalls.addEventListener("click", () => setTab("calls"));
+    tabTgs.addEventListener("click", () => setTab("tgs"));
+    tabLogs.addEventListener("click", () => setTab("logs"));
+
+    fetchStatus();
+    fetchCalls();
+    fetchTalkgroups();
+    connectWS();
+    setInterval(fetchStatus, 10000);
+  </script>
+</body>
+</html>
